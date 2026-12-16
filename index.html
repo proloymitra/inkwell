@@ -460,6 +460,7 @@
   }
 </style>
     <script src="https://playinmo.com/pim-analytics.js" data-game="inkwell" async></script>
+    <script src="pim-sound.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -583,16 +584,9 @@ import * as THREE from 'three';
    Music & SFX: streamed from Wikimedia Commons.
    ============================================================ */
 
-/* Streams that allow cross-origin playback from a local file.
-   Wikimedia hotlink-blocks file:// pages (403), so effects come from the
-   Google sound library, which sends Access-Control-Allow-Origin: *.
-   Music is a quiet newsroom ambience — coffee shop, looped — same shelf. */
-const MUSIC_URL = "https://actions.google.com/sounds/v1/ambiences/coffee_shop.ogg";
-const SFX = {
-  click: "https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg",
-  bell:  "https://actions.google.com/sounds/v1/cartoon/pop.ogg",
-  school:"https://actions.google.com/sounds/v1/alarms/beep_short.ogg"
-};
+/* Music and effects are generated in the browser (pim-sound.js); nothing is streamed or downloaded.
+   Music is a soft café-style loop. */
+const SFX = { click: "wood", bell: "pop", school: "beep" };
 
 const $ = (id) => document.getElementById(id);
 function setText(id, value) { const el = $(id); if (el) el.textContent = value; }
@@ -606,16 +600,13 @@ const settings = {
 };
 
 /* ---------- audio (streamed) ---------- */
-const music = new Audio();
-music.crossOrigin = "anonymous";
-music.preload = "none";
+const music = PimSound.make("music-cafe");
 music.loop = true;
 music.volume = 0.32;
 let musicBound = false;
 function bindMusic() {
   if (musicBound) return;
   musicBound = true;
-  music.src = MUSIC_URL;
 }
 
 const sfxPool = {};
@@ -625,9 +616,7 @@ function warmSfx() {
   if (!settings.sound || !audioUnlocked) return;
   for (const key of Object.keys(SFX)) {
     if (sfxCache[key] || sfxCache[key] === false) continue;
-    const a = new Audio();
-    a.preload = "auto";
-    a.src = SFX[key];
+    const a = PimSound.make(SFX[key]);
     a.addEventListener("error", () => { sfxCache[key] = false; }, { once: true });
     sfxCache[key] = a;
   }
